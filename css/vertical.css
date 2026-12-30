@@ -1,0 +1,332 @@
+/* ==========================================================================
+   羅氏用芝 · 纯白文古籍长卷（竖排横展）独立样式表
+   - 前2页（封面、封二）与后2页（封三、封底）保持标准横排书衣
+   - 中间为一气贯通的单页无分页纯白文古籍长卷（自右向左展卷，自上而下书写）
+   - 独立样式表，完全隔离，绝不影响原有横排与打印
+   ========================================================================== */
+
+/* ---------- 1. 竖排视口与全局容器 ---------- */
+body.vertical {
+  overflow: hidden !important;
+}
+
+body.vertical .hero,
+body.vertical .site-foot,
+body.vertical #toTop {
+  display: none !important;
+}
+
+body.vertical .layout {
+  height: calc(100vh - var(--topbar-h)) !important;
+  max-width: none !important;
+  overflow: hidden !important;
+}
+
+body.vertical .sidebar {
+  height: 100% !important;
+  border-right: 1px solid var(--line) !important;
+  z-index: 20;
+}
+
+body.vertical .content {
+  height: 100% !important;
+  padding: 8px 16px !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  box-sizing: border-box !important;
+}
+
+body.vertical #book {
+  flex: 1 !important;
+  min-height: 0 !important;
+  display: block !important;
+  height: 100% !important;
+  width: 100% !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: var(--line-strong) transparent !important;
+  direction: rtl !important; /* 核心：自右向左自然展卷 */
+  -webkit-overflow-scrolling: touch !important;
+}
+
+body.vertical #book::-webkit-scrollbar {
+  height: 8px;
+}
+body.vertical #book::-webkit-scrollbar-track {
+  background: transparent;
+}
+body.vertical #book::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 4px;
+}
+
+/* 书本主轴：横向自右向左摆放 [封面] [封二] [长卷] [封三] [封底] */
+body.vertical .book-flow {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 32px !important;
+  height: 100% !important;
+  width: max-content !important;
+  min-width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 6px 32px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  direction: rtl !important;
+  box-sizing: border-box !important;
+}
+body.vertical .book-flow::before,
+body.vertical .book-flow::after {
+  display: none !important;
+}
+
+/* ---------- 2. 前2页与后2页：标准横排装帧书衣 ---------- */
+body.vertical .sheet-front-cover,
+body.vertical .sheet-back-cover {
+  writing-mode: horizontal-tb !important;
+  direction: ltr !important;
+  height: min(var(--book-page-h, 740px), calc(100vh - var(--topbar-h) - 36px)) !important;
+  width: calc(min(var(--book-page-h, 740px), calc(100vh - var(--topbar-h) - 36px)) * 600 / 740) !important;
+  min-height: 0 !important;
+  max-height: calc(100vh - var(--topbar-h) - 36px) !important;
+  flex: none !important;
+  border-radius: 4px !important;
+  box-shadow: var(--shadow) !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+/* ---------- 3. 中间单页无分页纯白文古籍长卷 ---------- */
+body.vertical .scroll-sheet {
+  position: relative !important;
+  width: max-content !important;
+  height: min(var(--book-page-h, 740px), calc(100vh - var(--topbar-h) - 36px)) !important;
+  min-height: 0 !important;
+  max-height: calc(100vh - var(--topbar-h) - 36px) !important;
+  flex: none !important;
+  background-color: var(--paper) !important;
+  border-radius: 4px !important;
+  box-shadow: var(--shadow) !important;
+  padding: 10px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  display: block !important;
+}
+
+body.vertical .scroll-paper-inner {
+  height: 100% !important;
+  width: max-content !important;
+  box-sizing: border-box !important;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 2px;
+  outline: 1px solid var(--line);
+  outline-offset: -5px;
+  padding: 56px 36px 30px 36px !important; /* 天头舒展留白 56px，地脚 30px（天高地低古制，绝不顶格） */
+  background: var(--paper);
+  display: block !important;
+  overflow: visible !important;
+}
+
+/* 长卷中各章节横向自右向左依次陈列 */
+body.vertical .scroll-flow {
+  display: flex !important;
+  flex-direction: row !important;
+  direction: rtl !important; /* 关键：各章节自右向左平铺，永不纵向堆叠 */
+  gap: 36px !important;
+  height: 100% !important;
+  width: max-content !important;
+  box-sizing: border-box !important;
+}
+
+/* ---------- 4. 章节排版：章节内部为纯正 vertical-rl 竖排流 ---------- */
+body.vertical .scroll-chapter {
+  display: block !important;
+  height: 100% !important;
+  width: max-content !important;
+  flex: none !important;
+  writing-mode: vertical-rl !important; /* 章节内文本自上而下、从右向左自然折列 */
+  text-orientation: mixed !important;
+  direction: ltr !important;
+  font-family: var(--font-kai);
+  font-size: var(--fs);
+  color: var(--ink);
+  line-height: 2.3;
+  letter-spacing: 0.12em;
+  padding-left: 28px;
+  border-left: 1px dashed var(--line); /* 章节与章节之间以淡雅虚线隔开 */
+  scroll-margin-right: 32px;
+  box-sizing: border-box !important;
+}
+body.vertical .scroll-chapter:last-child {
+  border-left: none;
+  padding-left: 0;
+}
+
+/* 章题大字（独立成列，右侧显赫标出） */
+body.vertical .scroll-ch-title {
+  display: block;
+  font-family: var(--font-kai);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.26em;
+  margin: 0 0 0 1.2em; /* 与正文留出一列呼吸间距 */
+  line-height: 1.6;
+  text-indent: 1em; /* 章题首字顶头留一格 */
+  white-space: nowrap;
+}
+
+/* 正文各段落 */
+body.vertical .scroll-ch-body {
+  display: block;
+  height: 100%;
+  width: max-content;
+}
+
+body.vertical .scroll-para {
+  display: block;
+  margin: 0 0 0 0.35em;
+  text-indent: 1.5em; /* 自然段首空一格半 */
+  text-align: justify;
+}
+
+body.vertical .scroll-verse {
+  display: block;
+  margin: 0 0 0 0.45em;
+  text-indent: 2.5em; /* 诗句对联多缩进一格，整饬高雅 */
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: 0.16em;
+}
+
+body.vertical .scroll-label {
+  display: block;
+  margin: 0 0 0 0.5em;
+  text-indent: 0.5em;
+  font-weight: 700;
+  color: var(--red);
+  letter-spacing: 0.18em;
+}
+
+body.vertical .scroll-note {
+  display: block;
+  margin: 0 0 0 0.35em;
+  text-indent: 1.5em;
+  font-size: 0.9em;
+  color: var(--ink-faint);
+}
+
+body.vertical .scroll-title {
+  display: block;
+  margin: 0 0 0 0.6em;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+}
+
+/* ---------- 5. 卷首【課目】（纯古籍列排） ---------- */
+body.vertical .scroll-toc-chap {
+  padding-left: 24px;
+}
+
+body.vertical .scroll-toc-list {
+  display: block;
+  height: 100%;
+  width: max-content;
+}
+
+body.vertical .scroll-toc-item {
+  display: block;
+  margin: 0 0 0 0.85em; /* 每一个目次条目就是独立的一列！ */
+  cursor: pointer;
+  padding: 4px 2px;
+  border-radius: 4px;
+  transition: background 0.18s, color 0.18s;
+  white-space: nowrap;
+}
+body.vertical .scroll-toc-item:hover {
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+  color: var(--red);
+}
+
+body.vertical .st-num {
+  font-weight: 700;
+  color: var(--red);
+  margin-bottom: 0.6em;
+  display: inline-block;
+  letter-spacing: 0.18em;
+}
+
+body.vertical .st-name {
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  display: inline-block;
+  margin-bottom: 0.8em;
+}
+
+body.vertical .st-scope {
+  font-size: 0.85em;
+  color: var(--ink-faint);
+  letter-spacing: 0.15em;
+  display: inline-block;
+  opacity: 0.85;
+}
+
+/* ---------- 6. 第十章 · 九代袱子本（长卷横向列阵） ---------- */
+body.vertical .scroll-fuzi-chap {
+  padding-left: 32px;
+}
+
+body.vertical .scroll-fuzi-sub {
+  margin: 0 0 0 1em !important;
+  color: var(--ink-faint);
+  font-size: 0.95em;
+}
+
+body.vertical .scroll-fuzi-list {
+  display: flex !important;
+  flex-direction: row !important;
+  direction: rtl !important;
+  gap: 24px !important;
+  height: 100% !important;
+  width: max-content !important;
+  align-items: stretch !important;
+  writing-mode: horizontal-tb !important; /* 内部每个袱子封签神位保持原样双列排布 */
+}
+
+body.vertical .scroll-fuzi-list .fuzi-unit {
+  height: 100% !important;
+  max-height: 100% !important;
+  box-sizing: border-box !important;
+  border: 1px solid var(--line) !important;
+  padding: 16px 18px 14px !important;
+  border-radius: 2px !important;
+  background: rgba(0, 0, 0, 0.015) !important;
+  flex: none !important;
+}
+
+/* ---------- 7. 夜间模式深邃宣纸适配 ---------- */
+body[data-theme="night"].vertical .scroll-sheet {
+  background-color: var(--paper) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55) !important;
+}
+
+body[data-theme="night"].vertical .scroll-paper-inner {
+  border-color: var(--line-strong);
+  outline-color: var(--line);
+  background: var(--paper);
+}
+
+body[data-theme="night"].vertical .scroll-chapter {
+  border-left-color: var(--line);
+}
+
+body[data-theme="night"].vertical .scroll-fuzi-list .fuzi-unit {
+  background: rgba(255, 255, 255, 0.02) !important;
+  border-color: var(--line) !important;
+}

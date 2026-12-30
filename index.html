@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>羅氏用芝 · 豫章啟籍袱子本 — 家谱数字典藏</title>
+  <meta name="description" content="《羅氏用芝》数字典藏，支持横排／竖排阅读、全文检索、校勘注释与打印导出 PDF。">
+  <meta name="theme-color" content="#a1262b">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/vertical.css" media="screen">
+  <link rel="stylesheet" href="css/editor.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body class="auth-locked" data-theme="paper" data-font="simple" data-print-scope="all">
+  <!-- 访问门禁 -->
+  <section class="auth-gate" id="authGate" aria-labelledby="authTitle">
+    <div class="auth-card">
+      <div class="auth-head">
+        <span class="auth-seal" aria-hidden="true">罗</span>
+        <h1 class="auth-title" id="authTitle">羅氏用芝</h1>
+      </div>
+
+      <div class="auth-banner" id="authBanner" role="alert" hidden></div>
+
+      <form class="auth-form" id="authForm" autocomplete="off">
+        <div class="auth-field">
+          <div class="auth-input-wrap">
+            <input
+              id="authTokenInput"
+              class="auth-input has-eye"
+              type="password"
+              placeholder="请输入访问凭证"
+              aria-label="访问凭证"
+              spellcheck="false"
+              autocomplete="off"
+              required
+            >
+            <button type="button" class="auth-eye" id="authEyeBtn" aria-label="显示凭证" title="显示／隐藏">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-actions">
+          <button type="submit" class="btn-primary auth-submit" id="authSubmitBtn">进入</button>
+          <div class="auth-secondary-row" id="authRetryRow" hidden>
+            <button type="button" id="authRetryBtn">重试</button>
+            <button type="button" id="authForgetBtn">重新输入</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <header class="topbar" id="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="打开目录" aria-controls="sidebar">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+
+    <a class="brand" href="#top" id="brand" aria-label="回到顶部">
+      <span class="seal" aria-hidden="true">罗</span>
+      <span class="brand-text"><b id="brandTitle">羅氏用芝</b><small id="brandSub">豫章啟籍 · 袱子本</small></span>
+    </a>
+
+    <div class="search" role="search">
+      <svg class="s-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.8-3.8"/></svg>
+      <input id="searchInput" type="search" placeholder="检索全文：人名、地名、字派……" autocomplete="off" aria-label="全文检索">
+      <span class="s-count" id="searchCount" aria-live="polite"></span>
+      <button class="s-nav" id="prevHit" type="button" aria-label="上一处" title="上一处（Shift+Enter）">↑</button>
+      <button class="s-nav" id="nextHit" type="button" aria-label="下一处" title="下一处（Enter）">↓</button>
+    </div>
+
+    <div class="tools">
+      <div class="seg seg-font" role="group" aria-label="字体切换">
+        <button id="fontSimple" type="button" class="on" title="系统默认书法楷体（全字不缺）">简体</button>
+        <button id="fontHand" type="button" title="本地手写体（AaQingNingBaoHeBingNiangJiu.ttf）">手写</button>
+      </div>
+      <div class="seg" role="group" aria-label="排版方向">
+        <button id="modeH" type="button" class="on" title="横排，自左向右">横排</button>
+        <button id="modeV" type="button" title="竖排，自右向左，贴近原书">竖排</button>
+      </div>
+      <div class="seg seg-fs" role="group" aria-label="字号">
+        <button id="fsDown" type="button" aria-label="缩小字号">A−</button>
+        <button id="fsUp" type="button" aria-label="放大字号">A＋</button>
+      </div>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="切换宣纸／夜间模式" title="宣纸／夜间">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+      </button>
+
+      <button class="btn-edit-toggle" id="editModeBtn" type="button" title="开启在线编辑，修改暂存本地并可提交回 GitHub 或下载 data.js">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span id="editModeLabel">编辑</span>
+        <span class="dirty-dot" id="dirtyDot" hidden title="存在尚未保存的本地修改"></span>
+      </button>
+
+      <div class="print-wrap">
+        <button class="btn-primary" id="printBtn" type="button" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/></svg>
+          <span>打印 / PDF</span>
+        </button>
+        <div class="print-menu" id="printMenu" role="menu">
+          <div class="print-menu-title">打印与导出范围</div>
+          <button type="button" role="menuitem" data-scope="all">
+            <span class="pm-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+            <span class="pm-label">全文打印</span>
+          </button>
+          <button type="button" role="menuitem" data-scope="body-only">
+            <span class="pm-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+            <span class="pm-label">正文打印</span>
+          </button>
+          <div class="print-menu-divider"></div>
+          <button type="button" role="menuitem" data-scope="page-with-cover">
+            <span class="pm-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="7" y1="3" x2="7" y2="21"/><circle cx="14" cy="12" r="2.5"/></svg></span>
+            <span class="pm-label">打印当前页（带书衣）</span>
+          </button>
+          <button type="button" role="menuitem" data-scope="page-only">
+            <span class="pm-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1.5"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/></svg></span>
+            <span class="pm-label">打印当前页</span>
+          </button>
+          <p class="print-menu-foot">💡 统一按标准横排分页打印。在系统打印窗口把“目标打印机”选为 <em>另存为 PDF</em> 即可导出。</p>
+        </div>
+      </div>
+
+      <button class="btn-share-auth" id="shareAuthBtn" type="button" hidden title="生成并复制分享链接">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        <span>分享</span>
+      </button>
+
+      <button class="btn-clear-auth" id="clearAuthBtn" type="button" hidden title="清除本机保存的访问凭证并退出阅览">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span>清空授权</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 在线编辑工具条（开启编辑模式或存在本地草稿时显示，打印自动隐藏） -->
+  <div class="edit-bar" id="editBar" hidden>
+    <div class="edit-bar-inner">
+      <div class="edit-status">
+        <span class="edit-badge" id="editStateBadge">编辑模式</span>
+        <span class="edit-hint" id="editStateHint">点击任意段落、章节标题或九代袱子即可修改；自动暂存本地</span>
+      </div>
+      <div class="edit-actions">
+        <button class="eb-btn" id="ebNotesBtn" type="button">校勘注释</button>
+        <button class="eb-btn" id="ebBookMetaBtn" type="button">封面与章节</button>
+        <button class="eb-btn" id="ebUndoBtn" type="button" disabled title="撤销上一步修改">撤销</button>
+        <button class="eb-btn" id="ebImportBtn" type="button" title="导入本地 data.js 或 整理版本.txt">导入</button>
+        <input id="ebImportFile" type="file" accept=".js,.txt,.json" hidden>
+        <button class="eb-btn eb-danger" id="ebResetBtn" type="button" title="清除浏览器暂存，恢复为远端原版 data.js">恢复原版</button>
+        <button class="eb-btn" id="ebDownloadTxtBtn" type="button" title="同步导出整理版本 .txt">下载 .txt</button>
+        <button class="eb-btn" id="ebDownloadDataBtn" type="button" title="下载新版 data.js 本地备份">下载 data.js</button>
+        <button class="eb-btn eb-primary" id="ebSaveGithubBtn" type="button" disabled title="直接提交更新到 GitHub 私有主仓库 data/data.js">保存到 GitHub</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="layout" id="top">
+    <aside class="sidebar" id="sidebar" aria-label="目录">
+      <nav id="toc"></nav>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+
+    <main class="content" id="content">
+      <section class="hero" aria-labelledby="heroTitle">
+        <div class="hero-text">
+          <p class="eyebrow">豫章啟籍 · 居家必用</p>
+          <h1 id="heroTitle">羅氏用芝</h1>
+          <p class="hero-lead">家族旧抄本数字典藏，支持横排／竖排阅读、全文检索、校勘注释、在线修谱与导出 PDF。</p>
+          <dl class="stats" id="stats"></dl>
+          <div class="hero-actions">
+            <button class="btn-primary" id="startBtn" type="button">开始阅读</button>
+            <button class="btn-ghost" id="verticalBtn" type="button">以竖排阅读（贴近原书）</button>
+          </div>
+          <ul class="tips">
+            <li><i>检</i>顶部搜索可检索全文，命中处自动高亮</li>
+            <li><i>注</i>悬停或点按角标，即可查看校勘注释</li>
+            <li><i>编</i>点右上角「编辑」可在线修字，完成后一键「保存到 GitHub」</li>
+          </ul>
+        </div>
+        <div class="hero-cover" id="heroCover"></div>
+      </section>
+
+      <div id="book"></div>
+
+      <footer class="site-foot">
+        <p id="footLine">羅氏用芝 · 豫章啟籍 · 袱子本</p>
+        <p id="builtAt"></p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- 右侧在线编辑抽屉（打印时隐藏） -->
+  <aside class="edit-drawer" id="editDrawer" aria-hidden="true">
+    <div class="ed-head">
+      <div>
+        <h3 id="edTitle">编辑内容</h3>
+        <p class="ed-sub" id="edSub"></p>
+      </div>
+      <button class="ed-close" id="edCloseBtn" type="button" aria-label="关闭编辑面板">✕</button>
+    </div>
+    <div class="ed-body" id="edBody"></div>
+    <div class="ed-foot" id="edFoot"></div>
+  </aside>
+  <div class="ed-backdrop" id="edBackdrop" hidden></div>
+
+  <button class="fab" id="toTop" type="button" aria-label="回到顶部">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 6-6 6 6"/></svg>
+  </button>
+  <div class="font-loader" id="fontLoader" role="dialog" aria-modal="true" aria-labelledby="fontLoaderTitle" hidden>
+    <div class="font-loader-card">
+      <div class="font-loader-ring" aria-hidden="true"></div>
+      <h3 class="font-loader-title" id="fontLoaderTitle">正在加载手写字体</h3>
+      <p class="font-loader-desc" id="fontLoaderDesc">字体文件较大，首次加载请稍候…</p>
+      <div class="font-loader-bar" id="fontLoaderBar" aria-hidden="true"><span id="fontLoaderFill"></span></div>
+      <button class="font-loader-cancel" id="fontLoaderCancel" type="button">取消</button>
+    </div>
+  </div>
+  <div class="tip" id="tip" role="tooltip"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript><p style="padding:2rem;text-align:center">需要启用 JavaScript 才能进行授权校验并显示家谱内容。</p></noscript>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/editor.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

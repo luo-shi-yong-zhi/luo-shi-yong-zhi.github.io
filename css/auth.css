@@ -1,0 +1,323 @@
+/* ==========================================================================
+   羅氏用芝 web · GitHub Token 授权门禁与右上角清空授权按钮样式
+   未授权前彻底隐藏正文与工具栏，仅展示典雅宣纸风格授权屏。
+   ========================================================================== */
+
+body.auth-locked {
+  overflow: hidden;
+  height: 100vh;
+}
+body.auth-locked .topbar,
+body.auth-locked .edit-bar,
+body.auth-locked .layout,
+body.auth-locked .fab,
+body.auth-locked .edit-drawer,
+body.auth-locked .ed-backdrop,
+body.auth-locked .progress {
+  display: none !important;
+}
+
+/* ---------- 全屏宣纸授权登录屏 ---------- */
+.auth-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  overflow-y: auto;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1200px 600px at 15% -10%, rgba(255, 255, 255, .36), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(165, 132, 63, .12), transparent 60%);
+  font-family: var(--font-ui);
+}
+body.auth-locked .auth-gate {
+  display: flex;
+}
+
+.auth-card {
+  width: min(460px, 100%);
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  padding: 32px 30px 26px;
+  position: relative;
+}
+.auth-card::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 55%, transparent);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.auth-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+.auth-seal {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 1;
+  color: #fff;
+  background: var(--red);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .22), 0 4px 12px rgba(161, 38, 43, .32);
+  transform: rotate(-3deg);
+}
+.auth-title {
+  margin: 4px 0 0;
+  font-family: var(--font-title);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: .22em;
+  color: var(--ink);
+}
+.auth-sub {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+
+/* 状态提示条（校验中 / 权限失败 / 已清空） */
+.auth-banner {
+  margin: 0 0 16px;
+  padding: 10px 13px;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 1.6;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.auth-banner[hidden] { display: none; }
+.auth-banner.is-info {
+  background: color-mix(in srgb, var(--gold) 14%, var(--paper-2));
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  color: var(--ink);
+}
+.auth-banner.is-error {
+  background: color-mix(in srgb, var(--red) 10%, var(--paper-2));
+  border: 1px solid color-mix(in srgb, var(--red) 42%, transparent);
+  color: var(--red);
+}
+.auth-spinner {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 3px;
+  border: 2px solid color-mix(in srgb, var(--red) 25%, transparent);
+  border-top-color: var(--red);
+  border-radius: 50%;
+  animation: authSpin .75s linear infinite;
+}
+@keyframes authSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* 表单区 */
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+  z-index: 1;
+}
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.auth-field label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.auth-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.auth-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid var(--line-strong);
+  background: color-mix(in srgb, var(--bg) 28%, var(--paper) 72%);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13.5px;
+  transition: border-color .16s, box-shadow .16s;
+}
+.auth-input.has-eye {
+  padding-right: 40px;
+}
+.auth-input:focus {
+  outline: none;
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 16%, transparent);
+}
+.auth-eye {
+  position: absolute;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-soft);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.auth-eye:hover {
+  color: var(--ink);
+  background: var(--paper-2);
+}
+
+/* 可折叠数据仓库配置 */
+.auth-advanced {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--paper-2) 55%, transparent);
+}
+.auth-advanced summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  user-select: none;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.auth-advanced summary::-webkit-details-marker { display: none; }
+.auth-advanced summary::after {
+  content: "展开 ▾";
+  font-size: 11.5px;
+  color: var(--ink-faint);
+}
+.auth-advanced[open] summary::after { content: "收起 ▴"; }
+.auth-adv-grid {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.auth-adv-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.auth-adv-grid .auth-input {
+  height: 35px;
+  font-size: 12.5px;
+}
+
+.auth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+.auth-submit {
+  width: 100%;
+  justify-content: center;
+  height: 42px;
+  font-size: 14.5px;
+}
+.auth-submit:disabled {
+  opacity: .6;
+  cursor: wait;
+  transform: none !important;
+}
+.auth-secondary-row {
+  display: flex;
+  gap: 8px;
+}
+.auth-secondary-row[hidden] { display: none; }
+.auth-secondary-row button {
+  flex: 1;
+  height: 36px;
+  border-radius: 7px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.auth-secondary-row button:hover {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.auth-foot-note {
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--ink-faint);
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- 右上角「分享」与「清空授权」按钮 ---------- */
+.btn-share-auth,
+.btn-clear-auth {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color .16s, color .16s, background .16s;
+}
+.btn-share-auth:hover,
+.btn-clear-auth:hover {
+  border-color: var(--red);
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 6%, transparent);
+}
+.btn-share-auth[hidden],
+.btn-clear-auth[hidden] { display: none; }
+
+@media (max-width: 720px) {
+  .auth-card { padding: 26px 20px 22px; }
+  .auth-adv-row { grid-template-columns: 1fr; }
+  .btn-share-auth span,
+  .btn-clear-auth span { display: none; }
+  .btn-share-auth,
+  .btn-clear-auth { padding: 0 8px; }
+}
+
+@media print {
+  .auth-gate,
+  .btn-share-auth,
+  .btn-clear-auth {
+    display: none !important;
+  }
+}
