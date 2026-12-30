@@ -914,11 +914,11 @@
   });
 
   /* ---------- 排版 / 字号 / 主题 / 字体 ---------- */
-  const HAND_FONT_FAMILY = 'AaQingNingHand';
-  const HAND_FONT_URL = 'fonts/AaQingNingBaoHeBingNiangJiu.ttf';
+  const HAND_FONT_FAMILY = 'Aa青柠薄荷冰酿酒';
+  const HAND_FONT_CSS_URL = 'fonts/AaQingNingBaoHeBingNiangJiu/result.css';
   let handFontLoaded = false;
   let handFontLoading = false;
-  let handFontAbort = null;
+  let handFontCancelled = false;
 
   const fontLoader = $('#fontLoader');
   const fontLoaderDesc = $('#fontLoaderDesc');
@@ -945,92 +945,73 @@
     if (fontLoader) fontLoader.hidden = true;
   }
 
+  function loadHandFontStylesheet() {
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector('link[data-hand-font="1"]');
+      if (existing) {
+        if (existing.dataset.loaded === '1') {
+          resolve();
+          return;
+        }
+        existing.addEventListener('load', () => resolve(), { once: true });
+        existing.addEventListener('error', () => reject(new Error('字体样式加载失败')), { once: true });
+        return;
+      }
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = HAND_FONT_CSS_URL;
+      link.dataset.handFont = '1';
+      link.addEventListener('load', () => {
+        link.dataset.loaded = '1';
+        resolve();
+      }, { once: true });
+      link.addEventListener('error', () => {
+        link.remove();
+        reject(new Error('字体样式加载失败'));
+      }, { once: true });
+      document.head.appendChild(link);
+    });
+  }
+
   async function ensureHandFont() {
     if (handFontLoaded) return true;
     if (handFontLoading) return false;
 
     handFontLoading = true;
-    handFontAbort = typeof AbortController === 'function' ? new AbortController() : null;
-    showFontLoader('字体文件较大，正在下载…', null);
+    handFontCancelled = false;
+    showFontLoader('正在载入手写字体分片索引…', null);
 
     try {
-      const res = await fetch(HAND_FONT_URL, {
-        signal: handFontAbort ? handFontAbort.signal : undefined
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-      const total = Number(res.headers.get('content-length')) || 0;
-      let buffer;
-
-      if (res.body && typeof res.body.getReader === 'function') {
-        const reader = res.body.getReader();
-        const chunks = [];
-        let received = 0;
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          chunks.push(value);
-          received += value.byteLength;
-          const mb = (received / 1048576).toFixed(1);
-          if (total > 0) {
-            const totalMb = (total / 1048576).toFixed(1);
-            const pct = Math.min(99, Math.round((received / total) * 100));
-            showFontLoader(`正在下载手写字体… ${pct}%（${mb} / ${totalMb} MB）`, pct);
-          } else {
-            showFontLoader(`正在下载手写字体… 已下载 ${mb} MB`, null);
-          }
-        }
-        const merged = new Uint8Array(received);
-        let offset = 0;
-        for (const chunk of chunks) {
-          merged.set(chunk, offset);
-          offset += chunk.byteLength;
-        }
-        buffer = merged.buffer;
-      } else {
-        buffer = await res.arrayBuffer();
-      }
-
-      showFontLoader('下载完成，正在解析并渲染字体…', 100);
-
-      if (typeof FontFace === 'function' && document.fonts) {
-        const face = new FontFace(HAND_FONT_FAMILY, buffer);
-        await face.load();
-        document.fonts.add(face);
-      } else if (document.fonts && typeof document.fonts.load === 'function') {
-        await document.fonts.load(`1em "${HAND_FONT_FAMILY}"`);
-      }
-
-      handFontLoaded = true;
-      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-      hideFontLoader();
-      return true;
-    } catch (err) {
-      if (err && err.name === 'AbortError') {
+      await loadHandFontStylesheet();
+      if (handFontCancelled) {
         hideFontLoader();
         return false;
       }
-      // file:// 等环境 fetch 受限时回退到浏览器原生 Font Loading API
+      // 触发常用标题字的首批分片预热，超时不阻塞（其余分片由浏览器按需自动并行加载）
       if (document.fonts && typeof document.fonts.load === 'function') {
-        try {
-          showFontLoader('正在加载本地手写字体…', null);
-          await document.fonts.load(`1em "${HAND_FONT_FAMILY}"`);
-          handFontLoaded = true;
-          hideFontLoader();
-          return true;
-        } catch (_) { /* ignore */ }
+        await Promise.race([
+          document.fonts.load(`1em "${HAND_FONT_FAMILY}"`, '羅氏用芝豫章啟籍'),
+          new Promise(r => setTimeout(r, 800))
+        ]).catch(() => {});
       }
+      if (handFontCancelled) {
+        hideFontLoader();
+        return false;
+      }
+      handFontLoaded = true;
+      hideFontLoader();
+      return true;
+    } catch (_) {
       hideFontLoader();
       toast('手写字体加载失败，已保持简体楷体');
       return false;
     } finally {
       handFontLoading = false;
-      handFontAbort = null;
     }
   }
 
   fontLoaderCancel?.addEventListener('click', () => {
-    if (handFontAbort) handFontAbort.abort();
+    handFontCancelled = true;
     hideFontLoader();
     if (!handFontLoaded && st.font === 'hand') {
       st.font = 'simple';
@@ -1056,7 +1037,7 @@
 
   async function setFont(mode) {
     if (mode === 'simple') {
-      if (handFontAbort) handFontAbort.abort();
+      handFontCancelled = true;
       hideFontLoader();
       if (st.font === 'simple') {
         applyView();

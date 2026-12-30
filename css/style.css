@@ -3,14 +3,7 @@
    宣纸 / 朱砂 / 墨色 —— 线装书的数字呈现；支持横排、竖排、夜间与 A4 打印
    ========================================================================== */
 
-/* 默认「简体」采用系统书法楷体栈（全字不缺、零加载开销）；「手写」采用本地 AaQingNingBaoHeBingNiangJiu.ttf（懒加载，生僻字平滑回退至系统楷体）。 */
-@font-face {
-  font-family: "AaQingNingHand";
-  src: url("../fonts/AaQingNingBaoHeBingNiangJiu.ttf") format("truetype");
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
+/* 默认「简体」采用系统书法楷体栈（全字不缺、零加载开销）；「手写」按需加载分片字体 fonts/AaQingNingBaoHeBingNiangJiu/result.css（woff2，生僻字平滑回退至系统楷体）。 */
 
 :root {
   --bg: #e8dec6;
@@ -38,11 +31,11 @@
   --font-ui: -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
 }
 
-/* 手写模式：使用本地 AaQingNingBaoHeBingNiangJiu.ttf，生僻字平滑回退至系统楷体／宋体 */
+/* 手写模式：使用分片懒加载的 Aa青柠薄荷冰酿酒（woff2），生僻字平滑回退至系统楷体／宋体 */
 body[data-font="hand"] {
-  --font-body: "AaQingNingHand", "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "STSong", cursive, serif;
-  --font-kai: "AaQingNingHand", "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "STSong", cursive, serif;
-  --font-title: "AaQingNingHand", "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "STSong", cursive, serif;
+  --font-body: "Aa青柠薄荷冰酿酒", "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "STSong", cursive, serif;
+  --font-kai: "Aa青柠薄荷冰酿酒", "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "STSong", cursive, serif;
+  --font-title: "Aa青柠薄荷冰酿酒", "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "STSong", cursive, serif;
 }
 
 [data-theme="night"] {
