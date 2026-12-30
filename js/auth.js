@@ -16,7 +16,7 @@
   const DRAFT_KEY = 'luoshi-yongzhi-v2:draft';
 
   const DEFAULT_CONFIG = {
-    repo: 'luo-shi-yong-zhi/luo-shi-yong-zhi',
+    repo: 'luo-shi-yong-zhi/luo-shi-yong-zhi-data',
     branch: 'master',
     path: 'data/data.js'
   };
@@ -81,7 +81,7 @@
       .replace(/\.git$/i, '')
       .replace(/^\/+|\/+$/g, '');
     const parts = s.split('/').filter(Boolean);
-    if (parts.length !== 2) throw new Error('仓库格式应为 用户名/仓库名（如 luo-shi-yong-zhi/luo-shi-yong-zhi）');
+    if (parts.length !== 2) throw new Error('仓库格式应为 用户名/仓库名');
     return `${parts[0]}/${parts[1]}`;
   }
 
