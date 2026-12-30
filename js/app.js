@@ -973,32 +973,80 @@
     });
   }
 
+  function collectPageUniqueChars() {
+    const raw = [
+      $('#content')?.textContent || '',
+      $('#toc')?.textContent || '',
+      $('#topbar')?.textContent || ''
+    ].join('');
+    const chars = new Set();
+    for (const ch of raw) {
+      if (!/\s/.test(ch)) chars.add(ch);
+    }
+    return chars.size ? Array.from(chars).join('') : '羅氏用芝豫章啟籍';
+  }
+
+  function matchHandFontFaces() {
+    if (!document.fonts) return [];
+    const target = HAND_FONT_FAMILY.replace(/^["']|["']$/g, '');
+    const list = [];
+    document.fonts.forEach(face => {
+      const fam = String(face.family || '').replace(/^["']|["']$/g, '');
+      if (fam === target) list.push(face);
+    });
+    return list;
+  }
+
   async function ensureHandFont() {
     if (handFontLoaded) return true;
     if (handFontLoading) return false;
 
     handFontLoading = true;
     handFontCancelled = false;
-    showFontLoader('正在载入手写字体分片索引…', null);
+    showFontLoader('正在载入手写字体索引…', null);
 
+    let progressTimer = 0;
     try {
       await loadHandFontStylesheet();
       if (handFontCancelled) {
         hideFontLoader();
         return false;
       }
-      // 触发常用标题字的首批分片预热，超时不阻塞（其余分片由浏览器按需自动并行加载）
+
       if (document.fonts && typeof document.fonts.load === 'function') {
-        await Promise.race([
-          document.fonts.load(`1em "${HAND_FONT_FAMILY}"`, '羅氏用芝豫章啟籍'),
-          new Promise(r => setTimeout(r, 800))
-        ]).catch(() => {});
+        const uniqueChars = collectPageUniqueChars();
+        showFontLoader('正在加载全书手写字形…', 0);
+
+        const loadPromise = document.fonts.load(`400 1em "${HAND_FONT_FAMILY}"`, uniqueChars);
+
+        const updateProgress = () => {
+          if (handFontCancelled) return;
+          const active = matchHandFontFaces().filter(f => f.status !== 'unloaded');
+          if (!active.length) return;
+          const done = active.filter(f => f.status === 'loaded' || f.status === 'error').length;
+          const pct = Math.min(99, Math.round((done / active.length) * 100));
+          showFontLoader(`正在加载全书手写字形… ${pct}%（${done} / ${active.length}）`, pct);
+        };
+        updateProgress();
+        progressTimer = setInterval(updateProgress, 100);
+
+        try {
+          await loadPromise;
+        } catch (_) {
+          // 单个分片偶发异常时，只要大部分分片已就绪仍允许切换，未就绪字回退系统楷体
+          const loadedCount = matchHandFontFaces().filter(f => f.status === 'loaded').length;
+          if (!loadedCount) throw new Error('手写字体分片加载失败');
+        }
       }
+
       if (handFontCancelled) {
         hideFontLoader();
         return false;
       }
+
+      showFontLoader('全部字形已就绪，正在渲染…', 100);
       handFontLoaded = true;
+      await new Promise(r => requestAnimationFrame(r));
       hideFontLoader();
       return true;
     } catch (_) {
@@ -1006,6 +1054,7 @@
       toast('手写字体加载失败，已保持简体楷体');
       return false;
     } finally {
+      if (progressTimer) clearInterval(progressTimer);
       handFontLoading = false;
     }
   }

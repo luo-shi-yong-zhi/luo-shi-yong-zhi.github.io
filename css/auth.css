@@ -305,13 +305,20 @@ body.auth-locked .auth-gate {
 .btn-share-auth[hidden],
 .btn-clear-auth[hidden] { display: none; }
 
-@media (max-width: 720px) {
+@media (max-width: 820px) {
   .auth-card { padding: 26px 20px 22px; }
   .auth-adv-row { grid-template-columns: 1fr; }
   .btn-share-auth span,
   .btn-clear-auth span { display: none; }
   .btn-share-auth,
-  .btn-clear-auth { padding: 0 8px; }
+  .btn-clear-auth {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 8px;
+    flex: none;
+  }
 }
 
 @media print {
