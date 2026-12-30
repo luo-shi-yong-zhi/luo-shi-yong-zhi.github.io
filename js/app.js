@@ -973,17 +973,58 @@
     });
   }
 
-  function collectPageUniqueChars() {
+  function collectPageCodePoints() {
     const raw = [
       $('#content')?.textContent || '',
       $('#toc')?.textContent || '',
       $('#topbar')?.textContent || ''
     ].join('');
-    const chars = new Set();
+    const cps = new Set();
     for (const ch of raw) {
-      if (!/\s/.test(ch)) chars.add(ch);
+      if (!/\s/.test(ch)) cps.add(ch.codePointAt(0));
     }
-    return chars.size ? Array.from(chars).join('') : '羅氏用芝豫章啟籍';
+    if (!cps.size) {
+      for (const ch of '羅氏用芝豫章啟籍') cps.add(ch.codePointAt(0));
+    }
+    return Array.from(cps).sort((a, b) => a - b);
+  }
+
+  function hasCodePointInRange(sortedCPs, start, end) {
+    let lo = 0;
+    let hi = sortedCPs.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >>> 1;
+      const cp = sortedCPs[mid];
+      if (cp < start) lo = mid + 1;
+      else if (cp > end) hi = mid - 1;
+      else return true;
+    }
+    return false;
+  }
+
+  function faceMatchesCodePoints(face, sortedCPs) {
+    const rangeStr = String(face.unicodeRange || '').trim();
+    if (!rangeStr) return true;
+    const parts = rangeStr.split(',');
+    for (let i = 0; i < parts.length; i++) {
+      const token = parts[i].trim().replace(/^U\+/i, '');
+      if (!token) continue;
+      let start, end;
+      if (token.includes('-')) {
+        const [a, b] = token.split('-');
+        start = parseInt(a, 16);
+        end = parseInt(b, 16);
+      } else if (token.includes('?')) {
+        start = parseInt(token.replace(/\?/g, '0'), 16);
+        end = parseInt(token.replace(/\?/g, 'F'), 16);
+      } else {
+        start = end = parseInt(token, 16);
+      }
+      if (!Number.isNaN(start) && !Number.isNaN(end) && hasCodePointInRange(sortedCPs, start, end)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   function matchHandFontFaces() {
@@ -997,6 +1038,21 @@
     return list;
   }
 
+  function loadSingleFace(face, timeoutMs = 12000) {
+    if (face.status === 'loaded') return Promise.resolve(true);
+    return new Promise(resolve => {
+      let settled = false;
+      const done = ok => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(ok);
+      };
+      const timer = setTimeout(() => done(false), timeoutMs);
+      Promise.resolve(face.load()).then(() => done(true), () => done(false));
+    });
+  }
+
   async function ensureHandFont() {
     if (handFontLoaded) return true;
     if (handFontLoading) return false;
@@ -1005,82 +1061,53 @@
     handFontCancelled = false;
     showFontLoader('正在载入手写字体索引…', null);
 
-    let progressTimer = 0;
     try {
       await loadHandFontStylesheet();
+      // 等待一帧确保 iOS Safari 将新插入样式表中的 @font-face 注册进 document.fonts
+      await new Promise(r => requestAnimationFrame(r));
       if (handFontCancelled) {
         hideFontLoader();
         return false;
       }
 
-      if (document.fonts && typeof document.fonts.load === 'function') {
-        const uniqueChars = collectPageUniqueChars();
-        showFontLoader('正在加载全书手写字形…', 0);
+      const sortedCPs = collectPageCodePoints();
+      const allFaces = matchHandFontFaces();
+      const neededFaces = allFaces.filter(face => faceMatchesCodePoints(face, sortedCPs));
 
-        await new Promise((resolve, reject) => {
-          let settled = false;
-          let lastDone = -1;
-          let lastChangeAt = Date.now();
-          const startedAt = Date.now();
+      if (neededFaces.length) {
+        const total = neededFaces.length;
+        let finished = 0;
+        let loadedOk = 0;
+        let cursor = 0;
 
-          const finish = (err = null) => {
-            if (settled) return;
-            settled = true;
-            if (progressTimer) {
-              clearInterval(progressTimer);
-              progressTimer = 0;
-            }
-            if (err) reject(err);
-            else resolve();
-          };
+        const updateUI = () => {
+          if (handFontCancelled) return;
+          const pct = Math.round((finished / total) * 100);
+          showFontLoader(`正在加载全书手写字形… ${pct}%（${finished} / ${total}）`, pct);
+        };
+        updateUI();
 
-          const checkProgress = () => {
-            if (handFontCancelled) {
-              finish();
-              return;
-            }
-            const faces = matchHandFontFaces();
-            const active = faces.filter(f => f.status !== 'unloaded');
-            const now = Date.now();
-
-            if (!active.length) {
-              // iOS Safari 某些版本在缓存命中或同步解析时不会进入 loading 状态
-              if (now - startedAt > 1500) finish();
-              return;
-            }
-
-            const done = active.filter(f => f.status === 'loaded' || f.status === 'error').length;
-            if (done !== lastDone) {
-              lastDone = done;
-              lastChangeAt = now;
-            }
-
-            const pct = Math.min(100, Math.round((done / active.length) * 100));
-            showFontLoader(`正在加载全书手写字形… ${pct}%（${done} / ${active.length}）`, pct);
-
-            // 所有已触发的分片均已结束（解决 iOS Safari 下 document.fonts.load Promise 偶发不 resolve 卡在 99% 的问题）
-            if (done >= active.length) {
-              setTimeout(() => finish(), 120);
-              return;
-            }
-
-            // 兜底：若个别分片在移动端挂起超过 4 秒无进展，或总耗时超 15 秒，直接放行避免无限卡死
-            if ((done > 0 && now - lastChangeAt > 4000) || now - startedAt > 15000) {
-              finish();
-            }
-          };
-
-          document.fonts.load(`400 1em "${HAND_FONT_FAMILY}"`, uniqueChars)
-            .then(() => finish())
-            .catch(() => {
-              const loadedCount = matchHandFontFaces().filter(f => f.status === 'loaded').length;
-              if (loadedCount > 0) finish();
-              else finish(new Error('手写字体分片加载失败'));
-            });
-
-          checkProgress();
-          progressTimer = setInterval(checkProgress, 120);
+        const concurrency = Math.min(12, total);
+        const workers = Array.from({ length: concurrency }, async () => {
+          while (!handFontCancelled) {
+            const idx = cursor++;
+            if (idx >= total) break;
+            const ok = await loadSingleFace(neededFaces[idx]);
+            if (ok) loadedOk++;
+            finished++;
+            updateUI();
+          }
         });
+        await Promise.all(workers);
+
+        if (handFontCancelled) {
+          hideFontLoader();
+          return false;
+        }
+        if (!loadedOk) throw new Error('手写字体分片加载失败');
+      } else if (document.fonts && typeof document.fonts.load === 'function') {
+        // 兜底：若浏览器未暴露 unicodeRange 分片，回退原生加载
+        await document.fonts.load(`400 1em "${HAND_FONT_FAMILY}"`, '羅氏用芝豫章啟籍');
       }
 
       if (handFontCancelled) {
@@ -1098,7 +1125,6 @@
       toast('手写字体加载失败，已保持简体楷体');
       return false;
     } finally {
-      if (progressTimer) clearInterval(progressTimer);
       handFontLoading = false;
     }
   }
