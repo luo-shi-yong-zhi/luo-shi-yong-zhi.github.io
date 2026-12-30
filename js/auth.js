@@ -16,7 +16,7 @@
   const DRAFT_KEY = 'luoshi-yongzhi-v2:draft';
 
   const DEFAULT_CONFIG = {
-    repo: 'luo-shi-yong-zhi/luo-shi-yong-zhi-data',
+    repo: 'luo-shi-yong-zhi/luo-shi-yong-zhi',
     branch: 'master',
     path: 'data/data.js'
   };
