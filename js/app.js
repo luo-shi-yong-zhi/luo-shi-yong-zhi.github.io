@@ -1017,26 +1017,70 @@
         const uniqueChars = collectPageUniqueChars();
         showFontLoader('正在加载全书手写字形…', 0);
 
-        const loadPromise = document.fonts.load(`400 1em "${HAND_FONT_FAMILY}"`, uniqueChars);
+        await new Promise((resolve, reject) => {
+          let settled = false;
+          let lastDone = -1;
+          let lastChangeAt = Date.now();
+          const startedAt = Date.now();
 
-        const updateProgress = () => {
-          if (handFontCancelled) return;
-          const active = matchHandFontFaces().filter(f => f.status !== 'unloaded');
-          if (!active.length) return;
-          const done = active.filter(f => f.status === 'loaded' || f.status === 'error').length;
-          const pct = Math.min(99, Math.round((done / active.length) * 100));
-          showFontLoader(`正在加载全书手写字形… ${pct}%（${done} / ${active.length}）`, pct);
-        };
-        updateProgress();
-        progressTimer = setInterval(updateProgress, 100);
+          const finish = (err = null) => {
+            if (settled) return;
+            settled = true;
+            if (progressTimer) {
+              clearInterval(progressTimer);
+              progressTimer = 0;
+            }
+            if (err) reject(err);
+            else resolve();
+          };
 
-        try {
-          await loadPromise;
-        } catch (_) {
-          // 单个分片偶发异常时，只要大部分分片已就绪仍允许切换，未就绪字回退系统楷体
-          const loadedCount = matchHandFontFaces().filter(f => f.status === 'loaded').length;
-          if (!loadedCount) throw new Error('手写字体分片加载失败');
-        }
+          const checkProgress = () => {
+            if (handFontCancelled) {
+              finish();
+              return;
+            }
+            const faces = matchHandFontFaces();
+            const active = faces.filter(f => f.status !== 'unloaded');
+            const now = Date.now();
+
+            if (!active.length) {
+              // iOS Safari 某些版本在缓存命中或同步解析时不会进入 loading 状态
+              if (now - startedAt > 1500) finish();
+              return;
+            }
+
+            const done = active.filter(f => f.status === 'loaded' || f.status === 'error').length;
+            if (done !== lastDone) {
+              lastDone = done;
+              lastChangeAt = now;
+            }
+
+            const pct = Math.min(100, Math.round((done / active.length) * 100));
+            showFontLoader(`正在加载全书手写字形… ${pct}%（${done} / ${active.length}）`, pct);
+
+            // 所有已触发的分片均已结束（解决 iOS Safari 下 document.fonts.load Promise 偶发不 resolve 卡在 99% 的问题）
+            if (done >= active.length) {
+              setTimeout(() => finish(), 120);
+              return;
+            }
+
+            // 兜底：若个别分片在移动端挂起超过 4 秒无进展，或总耗时超 15 秒，直接放行避免无限卡死
+            if ((done > 0 && now - lastChangeAt > 4000) || now - startedAt > 15000) {
+              finish();
+            }
+          };
+
+          document.fonts.load(`400 1em "${HAND_FONT_FAMILY}"`, uniqueChars)
+            .then(() => finish())
+            .catch(() => {
+              const loadedCount = matchHandFontFaces().filter(f => f.status === 'loaded').length;
+              if (loadedCount > 0) finish();
+              else finish(new Error('手写字体分片加载失败'));
+            });
+
+          checkProgress();
+          progressTimer = setInterval(checkProgress, 120);
+        });
       }
 
       if (handFontCancelled) {
